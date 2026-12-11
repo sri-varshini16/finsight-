@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Portfolio Performance{% endblock %}
+{% block page_heading %}Portfolio Performance{% endblock %}
+{% block page_subheading %}Monthly portfolio growth, return percentage, and sample benchmark comparison{% endblock %}
+
+{% block content %}
+<!-- Performance Summary KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Portfolio Value</div>
+                    <div class="kpi-value tabular-nums text-info">{{ portfolio.total_value|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">Invested: {{ portfolio.total_invested|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-chart-line"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Portfolio Return %</div>
+                    <div class="kpi-value tabular-nums {% if portfolio.overall_return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if portfolio.overall_return_pct >= 0 %}+{% endif %}{{ portfolio.overall_return_pct }}%
+                    </div>
+                    <div class="kpi-subtext">Overall return on cost basis</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-percent"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Investment Growth (Net)</div>
+                    <div class="kpi-value tabular-nums {% if portfolio.overall_returns >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if portfolio.overall_returns >= 0 %}+{% endif %}{{ portfolio.overall_returns|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">Total unrealized + current P&amp;L</div>
+                </div>
+                <span class="kpi-icon {% if portfolio.overall_returns >= 0 %}icon-success{% else %}icon-danger{% endif %}">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Benchmark Notice -->
+<div class="alert alert-info alert-fs d-flex align-items-center gap-3 mb-4" role="alert">
+    <i class="fa-solid fa-circle-info fs-5"></i>
+    <div class="small">
+        <strong>Benchmark Disclaimer:</strong> Portfolio figures reflect your real SQLite holdings and manually recorded prices.
+        The <strong>NIFTY 50 (Sample Benchmark)</strong> series is static sample reference data scaled to your invested base—no live stock feed is simulated.
+    </div>
+</div>
+
+<!-- Line Chart -->
+<div class="fs-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Portfolio Growth Over Time</h2>
+            <span class="text-secondary small">Last 6 months value vs cost basis</span>
+        </div>
+        <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" id="toggleNiftyBenchmark" checked>
+            <label class="form-check-label small text-warning fw-semibold" for="toggleNiftyBenchmark">
+                Compare with NIFTY 50 (Sample Benchmark)
+            </label>
+        </div>
+    </div>
+    <div class="chart-wrapper" style="height: 320px;">
+        <canvas id="portfolioPerformanceChart"></canvas>
+    </div>
+</div>
+
+<!-- Monthly Performance Table -->
+<div class="fs-card p-4">
+    <h2 class="h6 fw-bold mb-3">Monthly Performance Breakdown</h2>
+    <div class="table-responsive">
+        <table class="table table-fs align-middle">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th class="text-end">Invested Capital</th>
+                    <th class="text-end">Portfolio Value</th>
+                    <th class="text-end">Total Gain / Loss</th>
+                    <th class="text-end">Return %</th>
+                    <th class="text-end">Monthly Change</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in perf.monthly_rows %}
+                <tr>
+                    <td class="fw-semibold">{{ row.label }}</td>
+                    <td class="text-end text-secondary tabular-nums">{{ row.invested|currency(currency_code) }}</td>
+                    <td class="text-end fw-bold tabular-nums">{{ row.value|currency(currency_code) }}</td>
+                    <td class="text-end fw-semibold tabular-nums {% if row.gain >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if row.gain >= 0 %}+{% endif %}{{ row.gain|currency(currency_code) }}
+                    </td>
+                    <td class="text-end tabular-nums {% if row.return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ row.return_pct }}%
+                    </td>
+                    <td class="text-end tabular-nums {% if row.monthly_change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if row.monthly_change >= 0 %}+{% endif %}{{ row.monthly_change|currency(currency_code) }}
+                        <span class="text-secondary small">({{ row.monthly_change_pct }}%)</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script id="performanceChartData" type="application/json">
+    {{ performance_chart_data|tojson }}
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="text-center mb-4">
+            <div class="brand-logo mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.45rem;">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <h1 class="h3 fw-bold mb-1">Welcome to <span class="gradient-text">Finsight</span></h1>
+            <p class="text-secondary small mb-0">Smart Finance. Better Decisions.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-fs alert-dismissible fade show small" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}" novalidate>
+            <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-regular fa-envelope"></i></span>
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           class="form-control {% if errors.email %}is-invalid{% endif %}"
+                           placeholder="you@example.com"
+                           value="{{ email }}"
+                           required>
+                </div>
+                {% if errors.email %}
+                <div class="text-danger small mt-1">{{ errors.email }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label for="password" class="form-label mb-0">Password</label>
+                    <a href="{{ url_for('forgot_password') }}" class="small text-info text-decoration-none fw-medium">Forgot Password?</a>
+                </div>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           class="form-control {% if errors.password %}is-invalid{% endif %}"
+                           placeholder="Enter your password"
+                           required>
+                </div>
+                {% if errors.password %}
+                <div class="text-danger small mt-1">{{ errors.password }}</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-fs-primary w-100 py-2 mb-3">
+                <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In to Dashboard
+            </button>
+        </form>
+
+        <div class="text-center text-secondary small pt-2 border-top border-secondary border-opacity-25">
+            Don't have an account yet?
+            <a href="{{ url_for('register') }}" class="text-info text-decoration-none fw-semibold ms-1">Create Account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

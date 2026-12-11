@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Analytics{% endblock %}
+{% block page_heading %}Combined Financial Analytics{% endblock %}
+{% block page_subheading %}Cross-module view of monthly cash savings, investments, and long-term goals{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Cash Balance</div>
+                    <div class="kpi-value tabular-nums text-info">{{ cash_balance|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ totals.transaction_count }} ledger entries</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-coins"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Portfolio Return</div>
+                    <div class="kpi-value tabular-nums {% if portfolio.overall_returns >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ portfolio.overall_return_pct }}%
+                    </div>
+                    <div class="kpi-subtext">{{ portfolio.total_value|currency(currency_code) }} market value</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-chart-line"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Goal Funding Ratio</div>
+                    <div class="kpi-value tabular-nums text-success">{{ goals_summary.overall_progress_pct }}%</div>
+                    <div class="kpi-subtext">{{ goals_summary.total_saved|currency(currency_code) }} of {{ goals_summary.total_target|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-success"><i class="fa-solid fa-flag-checkered"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="fs-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Monthly Cash Savings vs Portfolio Value</h2>
+            <span class="text-secondary small">6-month wealth accumulation view</span>
+        </div>
+        <a href="{{ url_for('reports') }}" class="btn btn-fs-outline btn-sm">Open Reports</a>
+    </div>
+    <div class="chart-wrapper" style="height: 330px;">
+        <canvas id="combinedAnalyticsChart"></canvas>
+    </div>
+</div>
+
+<script id="analyticsChartData" type="application/json">
+    {{ analytics_chart_data|tojson }}
+</script>
+{% endblock %}

@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Reports{% endblock %}
+{% block page_heading %}Financial Reports{% endblock %}
+{% block page_subheading %}Monthly income, expense, savings analysis, and CSV exports{% endblock %}
+
+{% block content %}
+<!-- Period Filter & CSV Export Bar -->
+<div class="fs-card p-3 p-md-4 mb-4">
+    <div class="row g-3 align-items-end justify-content-between">
+        <div class="col-lg-5">
+            <h2 class="h6 fw-bold mb-1">Report Period: <span class="text-info">{{ report.month_name }} {{ selected_year }}</span></h2>
+            <p class="text-secondary small mb-0">Select any month and year to inspect detailed analytics or export to CSV.</p>
+        </div>
+        <div class="col-lg-7">
+            <form method="GET" action="{{ url_for('reports') }}" class="row g-2 justify-content-lg-end align-items-center">
+                <div class="col-5 col-sm-4">
+                    <select name="month" class="form-select form-select-sm" aria-label="Select Month">
+                        {% for m_num, m_name in month_names %}
+                        <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-4 col-sm-3">
+                    <select name="year" class="form-select form-select-sm" aria-label="Select Year">
+                        {% for y in year_options %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-3 col-sm-auto">
+                    <button type="submit" class="btn btn-fs-outline btn-sm w-100">Generate</button>
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <a href="{{ url_for('export_report_csv', month=selected_month, year=selected_year) }}" class="btn btn-fs-primary btn-sm w-100">
+                        <i class="fa-solid fa-file-csv me-2"></i>Export CSV
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Monthly Income</div>
+                    <div class="kpi-value tabular-nums text-info">{{ report.monthly_income|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">Prev ({{ report.prev_month_name }}): {{ report.prev_income|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-coins"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Monthly Expenses</div>
+                    <div class="kpi-value tabular-nums" style="color: #fb7185;">{{ report.monthly_expense|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">Prev ({{ report.prev_month_name }}): {{ report.prev_expense|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-danger"><i class="fa-solid fa-credit-card"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Net Savings</div>
+                    <div class="kpi-value tabular-nums {% if report.monthly_savings >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ report.monthly_savings|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">Savings rate: {{ report.savings_rate }}%</div>
+                </div>
+                <span class="kpi-icon icon-success"><i class="fa-solid fa-vault"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Activity Volume</div>
+                    <div class="kpi-value tabular-nums">{{ report.transaction_count }}</div>
+                    <div class="kpi-subtext">
+                        {% if report.budget_overview.effective_planned > 0 %}
+                            Budget used: {{ report.budget_overview.effective_percent }}%
+                        {% else %}
+                            No monthly budget set
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-receipt"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Executive Summary Box -->
+<div class="fs-card p-4 mb-4">
+    <h2 class="h6 fw-bold mb-2"><i class="fa-solid fa-clipboard-check text-info me-2"></i>Financial Summary</h2>
+    <p class="text-secondary mb-0 small lh-lg">
+        During <strong class="text-white">{{ report.month_name }} {{ selected_year }}</strong>, you earned
+        <strong class="text-info">{{ report.monthly_income|currency(currency_code) }}</strong> and spent
+        <strong style="color: #fb7185;">{{ report.monthly_expense|currency(currency_code) }}</strong> across
+        <strong class="text-white">{{ report.transaction_count }}</strong> transaction(s).
+        {% if report.monthly_savings >= 0 %}
+            This resulted in a net positive savings of <strong class="text-success">{{ report.monthly_savings|currency(currency_code) }}</strong>
+            ({{ report.savings_rate }}% of monthly income).
+        {% else %}
+            Expenses exceeded income by <strong class="text-danger">{{ (report.monthly_savings * -1)|currency(currency_code) }}</strong>.
+        {% endif %}
+        {% if report.expense_breakdown %}
+            Your largest expense category was <strong class="text-white">{{ report.expense_breakdown[0].category }}</strong>
+            accounting for <strong class="text-white">{{ report.expense_breakdown[0].share }}%</strong> of monthly spending.
+        {% endif %}
+    </p>
+</div>
+
+<!-- Visual Comparison Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="fs-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-1">Income vs Expense Comparison</h2>
+            <p class="text-secondary small mb-3">{{ report.prev_month_name }} {{ report.prev_year }} vs {{ report.month_name }} {{ selected_year }}</p>
+            <div class="chart-wrapper-sm">
+                <canvas id="reportComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="fs-card p-4 h-100 d-flex flex-column">
+            <h2 class="h6 fw-bold mb-1">Category-Wise Expense Share</h2>
+            <p class="text-secondary small mb-3">{{ report.month_name }} {{ selected_year }} spending breakdown</p>
+            {% if report.expense_breakdown %}
+            <div class="chart-wrapper-sm flex-grow-1">
+                <canvas id="reportCategoryChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-state my-auto py-4">
+                <div class="empty-state-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                <p class="small mb-0">No expenses recorded in {{ report.month_name }} {{ selected_year }}.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Category Breakdown Tables -->
+<div class="row g-4 mb-4">
+    <!-- Income Report -->
+    <div class="col-lg-6">
+        <div class="fs-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-arrow-trend-up text-success me-2"></i>Monthly Income Report</h2>
+            {% if report.income_breakdown %}
+            <div class="table-responsive">
+                <table class="table table-fs align-middle">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-center">Count</th>
+                            <th class="text-end">Share</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in report.income_breakdown %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.category }}</td>
+                            <td class="text-center text-secondary tabular-nums">{{ item.count }}</td>
+                            <td class="text-end text-secondary tabular-nums">{{ item.share }}%</td>
+                            <td class="text-end text-success fw-bold tabular-nums">{{ item.total|currency(currency_code) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <p class="small mb-0">No income transactions recorded for this month.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Expense Report -->
+    <div class="col-lg-6">
+        <div class="fs-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-arrow-trend-down text-danger me-2"></i>Category-Wise Expense Report</h2>
+            {% if report.expense_breakdown %}
+            <div class="table-responsive">
+                <table class="table table-fs align-middle">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-center">Count</th>
+                            <th class="text-end">Share</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in report.expense_breakdown %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.category }}</td>
+                            <td class="text-center text-secondary tabular-nums">{{ item.count }}</td>
+                            <td class="text-end text-secondary tabular-nums">{{ item.share }}%</td>
+                            <td class="text-end text-danger fw-bold tabular-nums">{{ item.total|currency(currency_code) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <p class="small mb-0">No expense transactions recorded for this month.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Monthly Transactions -->
+<div class="fs-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Transactions Included in Report ({{ report.transactions|length }})</h2>
+        <a href="{{ url_for('export_report_csv', month=selected_month, year=selected_year) }}" class="btn btn-fs-outline btn-sm">
+            <i class="fa-solid fa-download me-1"></i>Download CSV
+        </a>
+    </div>
+    {% if report.transactions %}
+    <div class="table-responsive">
+        <table class="table table-fs align-middle">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in report.transactions %}
+                <tr>
+                    <td class="text-secondary tabular-nums">{{ tx.date }}</td>
+                    <td class="fw-semibold">{{ tx.title }}</td>
+                    <td>
+                        <span class="badge {% if tx.type == 'Income' %}badge-income{% else %}badge-expense{% endif %}">{{ tx.type }}</span>
+                    </td>
+                    <td><span class="badge badge-category">{{ tx.category }}</span></td>
+                    <td class="text-end fw-bold tabular-nums {% if tx.type == 'Income' %}text-success{% else %}text-danger{% endif %}">
+                        {% if tx.type == 'Income' %}+{% else %}-{% endif %}{{ tx.amount|currency(currency_code) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-4">
+        <div class="empty-state-icon"><i class="fa-solid fa-file-circle-xmark"></i></div>
+        <h3 class="h6 fw-bold text-white">No transactions found for {{ report.month_name }} {{ selected_year }}</h3>
+        <p class="small mb-0">Choose another month/year above or add new transactions to generate report data.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script id="reportChartData" type="application/json">
+    {{ report_chart_data|tojson }}
+</script>
+{% endblock %}

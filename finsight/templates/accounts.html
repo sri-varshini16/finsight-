@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Accounts & Net Worth{% endblock %}
+{% block page_heading %}Accounts & Net Worth{% endblock %}
+{% block page_subheading %}Unified view of cash balance, investment holdings, and dedicated goal savings{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Estimated Net Worth</div>
+                    <div class="kpi-value tabular-nums text-info">{{ net_worth|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">Cash Balance + Portfolio Value</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-building-columns"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Cash Ledger Balance</div>
+                    <div class="kpi-value tabular-nums {% if cash_balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ cash_balance|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">Income {{ total_income|currency(currency_code) }} · Exp {{ total_expenses|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-success"><i class="fa-solid fa-wallet"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Investment Portfolio</div>
+                    <div class="kpi-value tabular-nums">{{ portfolio.total_value|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ portfolio.active_count }} active holding(s)</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-briefcase"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Goal Savings Pool</div>
+                    <div class="kpi-value tabular-nums">{{ goals_summary.total_saved|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ goals_summary.goal_count }} active goal(s)</div>
+                </div>
+                <span class="kpi-icon icon-warning"><i class="fa-solid fa-piggy-bank"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="fs-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Asset Accounts Breakdown</h2>
+                <a href="{{ url_for('investments_overview') }}" class="btn btn-fs-outline btn-sm">Portfolio</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-fs align-middle">
+                    <thead>
+                        <tr>
+                            <th>Asset Class</th>
+                            <th class="text-center">Holdings</th>
+                            <th class="text-end">Current Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in portfolio.asset_allocation %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.category }}</td>
+                            <td class="text-center text-secondary tabular-nums">{{ item.count }}</td>
+                            <td class="text-end fw-bold tabular-nums">{{ item.current_value|currency(currency_code) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="fs-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Goal Savings Accounts</h2>
+                <a href="{{ url_for('goals') }}" class="btn btn-fs-outline btn-sm">View Goals</a>
+            </div>
+            {% if goals_summary.goals %}
+            <div class="table-responsive">
+                <table class="table table-fs align-middle">
+                    <thead>
+                        <tr>
+                            <th>Goal Name</th>
+                            <th>Category</th>
+                            <th class="text-end">Saved</th>
+                            <th class="text-end">Target</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for g in goals_summary.goals %}
+                        <tr>
+                            <td class="fw-semibold">{{ g.goal_name }}</td>
+                            <td><span class="badge badge-category">{{ g.goal_category }}</span></td>
+                            <td class="text-end text-info fw-bold tabular-nums">{{ g.current_savings|currency(currency_code) }}</td>
+                            <td class="text-end text-secondary tabular-nums">{{ g.target_amount|currency(currency_code) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <p class="small mb-0">No goal accounts configured yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Asset Allocation{% endblock %}
+{% block page_heading %}Asset Allocation{% endblock %}
+{% block page_subheading %}Portfolio distribution across Equity, Mutual Funds, Debt, Gold, and Cash{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Doughnut Chart with Center Portfolio Value -->
+    <div class="col-lg-5">
+        <div class="fs-card p-4 h-100 d-flex flex-column">
+            <h2 class="h6 fw-bold mb-1">Allocation Chart</h2>
+            <p class="text-secondary small mb-3">Based on current market value of active holdings</p>
+
+            {% if allocation_chart_data.labels %}
+            <div class="chart-wrapper flex-grow-1" style="height: 320px;">
+                <canvas id="assetAllocationDoughnut"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-state my-auto">
+                <div class="empty-state-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                <h3 class="h6 fw-bold text-white">No active holdings</h3>
+                <p class="small mb-3">Add holdings to visualize your asset class diversification.</p>
+                <a href="{{ url_for('add_holding') }}" class="btn btn-fs-primary btn-sm">Add Holding</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Detailed Asset Allocation Table -->
+    <div class="col-lg-7">
+        <div class="fs-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Detailed Asset Allocation</h2>
+                    <span class="text-secondary small">Breakdown across all 5 supported asset classes</span>
+                </div>
+                <span class="badge badge-category tabular-nums">Total: {{ portfolio.total_value|currency(currency_code) }}</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-fs align-middle">
+                    <thead>
+                        <tr>
+                            <th>Asset Class</th>
+                            <th class="text-center">Holdings</th>
+                            <th class="text-end">Invested</th>
+                            <th class="text-end">Market Value</th>
+                            <th class="text-end">P&amp;L</th>
+                            <th class="text-end">Share %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in portfolio.asset_allocation %}
+                        <tr>
+                            <td class="fw-semibold">{{ row.category }}</td>
+                            <td class="text-center text-secondary tabular-nums">{{ row.count }}</td>
+                            <td class="text-end text-secondary tabular-nums">{{ row.invested|currency(currency_code) }}</td>
+                            <td class="text-end fw-bold tabular-nums">{{ row.current_value|currency(currency_code) }}</td>
+                            <td class="text-end fw-semibold tabular-nums {% if row.profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if row.profit_loss >= 0 %}+{% endif %}{{ row.profit_loss|currency(currency_code) }}
+                            </td>
+                            <td class="text-end tabular-nums">
+                                <span class="badge badge-category">{{ row.allocation_pct }}%</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="allocationChartData" type="application/json">
+    {{ allocation_chart_data|tojson }}
+</script>
+{% endblock %}

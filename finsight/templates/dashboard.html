@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Financial Dashboard{% endblock %}
+{% block page_subheading %}Real-time overview of your cash flow, budgets, and savings{% endblock %}
+
+{% block content %}
+<!-- KPI Summary Cards -->
+<div class="row g-3 g-xl-4 mb-4">
+    <!-- Total Income -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Income</div>
+                    <div class="kpi-value tabular-nums text-info">{{ total_income|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ current_month_name }}: {{ monthly_income|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-arrow-trend-up"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Expenses -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Expenses</div>
+                    <div class="kpi-value tabular-nums" style="color: #fb7185;">{{ total_expenses|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ current_month_name }}: {{ monthly_expenses|currency(currency_code) }}</div>
+                </div>
+                <span class="kpi-icon icon-danger"><i class="fa-solid fa-arrow-trend-down"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Balance -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Current Balance</div>
+                    <div class="kpi-value tabular-nums {% if current_balance >= 0 %}text-white{% else %}text-danger{% endif %}">
+                        {{ current_balance|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">{{ total_tx_count }} total transactions</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-wallet"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Savings -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Monthly Savings</div>
+                    <div class="kpi-value tabular-nums {% if monthly_savings >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ monthly_savings|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">Savings rate: {{ savings_rate }}% ({{ current_month_name }})</div>
+                </div>
+                <span class="kpi-icon icon-success"><i class="fa-solid fa-piggy-bank"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Utilization -->
+    <div class="col-12 col-sm-12 col-xl">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <div class="kpi-label">Budget Utilization</div>
+                    <div class="kpi-value tabular-nums">
+                        {% if budget_overview.effective_planned > 0 %}
+                            {{ budget_overview.effective_percent }}%
+                        {% else %}
+                            Not Set
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="kpi-icon {% if budget_overview.effective_status == 'exceeded' %}icon-danger{% elif budget_overview.effective_status == 'warning' %}icon-warning{% else %}icon-cyan{% endif %}">
+                    <i class="fa-solid fa-bullseye"></i>
+                </span>
+            </div>
+            {% if budget_overview.effective_planned > 0 %}
+                <div class="progress progress-fs mb-2">
+                    <div class="progress-bar {% if budget_overview.effective_status == 'exceeded' %}progress-bar-danger{% elif budget_overview.effective_status == 'warning' %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                         style="width: {{ [budget_overview.effective_percent, 100]|min }}%;"></div>
+                </div>
+                <div class="kpi-subtext">
+                    {{ budget_overview.total_spent|currency(currency_code) }} of {{ budget_overview.effective_planned|currency(currency_code) }}
+                </div>
+            {% else %}
+                <div class="kpi-subtext">
+                    <a href="{{ url_for('budgets') }}" class="text-info text-decoration-none">Set a monthly budget &rarr;</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Financial Summary Banner -->
+<div class="fs-card p-3 p-md-4 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-7">
+            <div class="d-flex align-items-center gap-3">
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <div>
+                    <h2 class="h6 fw-bold mb-1">{{ current_month_name }} {{ current_year }} Financial Summary</h2>
+                    <p class="mb-0 text-secondary small">
+                        You recorded <strong class="text-white">{{ monthly_tx_count }}</strong> transaction(s) this month.
+                        {% if top_expense_category %}
+                            Top spending category: <strong class="text-info">{{ top_expense_category.category }}</strong> ({{ top_expense_category.total|currency(currency_code) }}).
+                        {% else %}
+                            Add your first expense or income transaction to unlock personalized spending insights.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+            <a href="{{ url_for('add_transaction', type='Income') }}" class="btn btn-fs-outline btn-sm">
+                <i class="fa-solid fa-plus text-success me-1"></i>Add Income
+            </a>
+            <a href="{{ url_for('add_transaction', type='Expense') }}" class="btn btn-fs-outline btn-sm">
+                <i class="fa-solid fa-minus text-danger me-1"></i>Add Expense
+            </a>
+            <a href="{{ url_for('reports') }}" class="btn btn-fs-primary btn-sm">
+                <i class="fa-solid fa-file-export me-1"></i>View Reports
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1: Income vs Expense Bar + Expense Category Doughnut -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Income vs Expense</h2>
+                    <span class="text-secondary small">6-month cash flow comparison</span>
+                </div>
+                <span class="badge badge-category">Last 6 Months</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="incomeExpenseBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="fs-card p-3 p-md-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Expense Categories</h2>
+                    <span class="text-secondary small">Spending distribution</span>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Category scope">
+                    <button type="button" class="btn btn-fs-outline py-1 px-2" data-category-scope="month">Month</button>
+                    <button type="button" class="btn btn-fs-outline py-1 px-2" data-category-scope="all">All</button>
+                </div>
+            </div>
+            <div class="chart-wrapper flex-grow-1 d-flex align-items-center justify-content-center">
+                <canvas id="expenseDoughnutChart"></canvas>
+                <div id="doughnutEmptyState" class="empty-state d-none py-4">
+                    <div class="empty-state-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                    <p class="small mb-0">No expense data available for this selection yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2: Monthly Financial Trend Line Chart + Recent Transactions -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Monthly Financial Trend</h2>
+                    <span class="text-secondary small">Income, expenses, and net savings trajectory</span>
+                </div>
+                <i class="fa-solid fa-wave-square text-info"></i>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="financialTrendLineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="fs-card p-3 p-md-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Recent Transactions</h2>
+                    <span class="text-secondary small">Latest activity across your accounts</span>
+                </div>
+                <a href="{{ url_for('transactions') }}" class="btn btn-fs-outline btn-sm">View All</a>
+            </div>
+
+            {% if recent_transactions %}
+            <div class="table-responsive">
+                <table class="table table-fs table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Transaction</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ tx.title }}</div>
+                                {% if tx.description %}
+                                <div class="text-muted text-truncate" style="max-width: 170px; font-size: 0.76rem;">{{ tx.description }}</div>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge badge-category">{{ tx.category }}</span></td>
+                            <td class="text-secondary small tabular-nums">{{ tx.date }}</td>
+                            <td class="text-end fw-semibold tabular-nums {% if tx.type == 'Income' %}text-success{% else %}text-danger{% endif %}">
+                                {% if tx.type == 'Income' %}+{% else %}-{% endif %}{{ tx.amount|currency(currency_code) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state my-auto">
+                <div class="empty-state-icon"><i class="fa-solid fa-receipt"></i></div>
+                <h3 class="h6 fw-bold text-white">No transactions yet</h3>
+                <p class="small mb-3">Start logging your income and expenses to see live analytics here.</p>
+                <a href="{{ url_for('add_transaction') }}" class="btn btn-fs-primary btn-sm">
+                    <i class="fa-solid fa-plus me-1"></i>Add First Transaction
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Milestone 2 Integration: Investment Portfolio & Financial Goals Snapshot -->
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-briefcase text-info me-2"></i>Investment Portfolio</h2>
+                    <span class="text-secondary small">{{ portfolio_summary.active_count }} active holding(s)</span>
+                </div>
+                <a href="{{ url_for('investments_overview') }}" class="btn btn-fs-outline btn-sm">Open Portfolio</a>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle);">
+                        <div class="kpi-label" style="font-size: 0.7rem;">Portfolio Value</div>
+                        <div class="h5 fw-bold mb-0 text-info tabular-nums">{{ portfolio_summary.total_value|currency(currency_code) }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle);">
+                        <div class="kpi-label" style="font-size: 0.7rem;">Overall Returns</div>
+                        <div class="h5 fw-bold mb-0 tabular-nums {% if portfolio_summary.overall_returns >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if portfolio_summary.overall_returns >= 0 %}+{% endif %}{{ portfolio_summary.overall_returns|currency(currency_code) }}
+                            <small class="fs-6">({{ portfolio_summary.overall_return_pct }}%)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('add_holding') }}" class="btn btn-fs-outline btn-sm"><i class="fa-solid fa-plus me-1"></i>Add Holding</a>
+                <a href="{{ url_for('add_investment_transaction') }}" class="btn btn-fs-outline btn-sm"><i class="fa-solid fa-repeat me-1"></i>Buy / Sell</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-flag-checkered text-info me-2"></i>Financial Goals</h2>
+                    <span class="text-secondary small">{{ goals_summary.goal_count }} goal(s) · {{ goals_summary.completed_count }} completed</span>
+                </div>
+                <a href="{{ url_for('goals') }}" class="btn btn-fs-outline btn-sm">Manage Goals</a>
+            </div>
+            {% if goals_summary.goals %}
+                {% for g in goals_summary.goals[:2] %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ g.goal_name }} <span class="badge badge-category ms-1">{{ g.goal_category }}</span></span>
+                        <span class="tabular-nums text-info">{{ g.progress_pct }}%</span>
+                    </div>
+                    <div class="progress progress-fs mb-1">
+                        <div class="progress-bar {% if g.is_completed %}bg-success{% elif g.is_overdue or g.is_approaching %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                             style="width: {{ g.bar_pct }}%;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-secondary" style="font-size: 0.76rem;">
+                        <span class="tabular-nums">{{ g.current_savings|currency(currency_code) }} / {{ g.target_amount|currency(currency_code) }}</span>
+                        <span>Target: {{ g.target_date }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-secondary small mb-3">Set targets for Retirement, Home Purchase, Education, Travel, or Emergency Fund.</p>
+                <a href="{{ url_for('add_goal') }}" class="btn btn-fs-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>Create First Goal</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Chart Payload JSON -->
+<script id="dashboardChartData" type="application/json">
+    {{ chart_payload|tojson }}
+</script>
+{% endblock %}

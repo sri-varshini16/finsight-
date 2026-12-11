@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets{% endblock %}
+{% block page_heading %}Budget Management{% endblock %}
+{% block page_subheading %}Plan monthly spending limits, monitor progress, and prevent overspending{% endblock %}
+
+{% block delete_modal_hidden %}
+<input type="hidden" name="month" value="{{ selected_month }}">
+<input type="hidden" name="year" value="{{ selected_year }}">
+{% endblock %}
+
+{% block content %}
+<!-- Period Selector & Quick Summary -->
+<div class="fs-card p-3 p-md-4 mb-4">
+    <div class="row g-3 align-items-end justify-content-between">
+        <div class="col-lg-6">
+            <h2 class="h6 fw-bold mb-1">Budget Period: <span class="text-info">{{ selected_month_name }} {{ selected_year }}</span></h2>
+            <p class="text-secondary small mb-0">Set an overall monthly budget or fine-grained category targets for this period.</p>
+        </div>
+        <div class="col-lg-6">
+            <form method="GET" action="{{ url_for('budgets') }}" class="row g-2 justify-content-lg-end">
+                <div class="col-6 col-sm-5">
+                    <select name="month" class="form-select form-select-sm">
+                        {% for m_num, m_name in month_names %}
+                        <option value="{{ m_num }}" {% if m_num == selected_month %}selected{% endif %}>{{ m_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-4 col-sm-3">
+                    <select name="year" class="form-select form-select-sm">
+                        {% for y in year_options %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-2 col-sm-auto">
+                    <button type="submit" class="btn btn-fs-outline btn-sm w-100">Load</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Exceeded Alert Banner -->
+{% if overview.effective_status == 'exceeded' %}
+<div class="alert alert-danger alert-fs d-flex align-items-center gap-3 mb-4" role="alert">
+    <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+    <div>
+        <strong>Budget Exceeded!</strong> Your {{ selected_month_name }} {{ selected_year }} expenses
+        ({{ overview.total_spent|currency(currency_code) }}) have exceeded your planned limit
+        ({{ overview.effective_planned|currency(currency_code) }}) by
+        {{ (overview.total_spent - overview.effective_planned)|currency(currency_code) }}.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <!-- Create / Update Budget Form -->
+    <div class="col-lg-4">
+        <div class="fs-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-1">Set Monthly Budget</h2>
+            <p class="text-secondary small mb-3">Creating a budget for an existing category updates its target.</p>
+
+            <form method="POST" action="{{ url_for('budgets') }}" novalidate>
+                <input type="hidden" name="month" value="{{ selected_month }}">
+                <input type="hidden" name="year" value="{{ selected_year }}">
+
+                <div class="mb-3">
+                    <label for="budgetCategory" class="form-label">Budget Scope / Category</label>
+                    <select id="budgetCategory" name="category" class="form-select {% if errors.category %}is-invalid{% endif %}" required>
+                        <option value="Total">Total Monthly Budget (Overall)</option>
+                        <optgroup label="Expense Categories">
+                            {% for cat in expense_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                    {% if errors.category %}
+                    <div class="text-danger small mt-1">{{ errors.category }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="budgetAmount" class="form-label">Planned Limit ({{ currency_symbol }})</label>
+                    <div class="input-group">
+                        <span class="input-group-text">{{ currency_symbol }}</span>
+                        <input type="number"
+                               step="0.01"
+                               min="0.01"
+                               id="budgetAmount"
+                               name="amount"
+                               class="form-control {% if errors.amount %}is-invalid{% endif %}"
+                               placeholder="500.00"
+                               required>
+                    </div>
+                    {% if errors.amount %}
+                    <div class="text-danger small mt-1">{{ errors.amount }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-fs-primary w-100">
+                    <i class="fa-solid fa-bullseye me-2"></i>Save Budget Target
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Total Monthly Budget Card + Chart -->
+    <div class="col-lg-8">
+        <div class="fs-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-1">Planned vs Actual Spending</h2>
+                    <span class="text-secondary small">{{ selected_month_name }} {{ selected_year }} budget performance</span>
+                </div>
+                {% if overview.total_budget %}
+                <span class="badge {% if overview.total_budget.status == 'exceeded' %}badge-expense{% elif overview.total_budget.status == 'warning' %}text-bg-warning{% else %}badge-income{% endif %}">
+                    Total Budget: {{ overview.total_budget.raw_percent }}% Used
+                </span>
+                {% endif %}
+            </div>
+
+            {% if overview.total_budget %}
+            <div class="p-3 rounded-3 mb-3" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div>
+                        <span class="fw-bold">Total Monthly Budget</span>
+                        {% if overview.total_budget.status == 'exceeded' %}
+                        <span class="badge badge-expense ms-2">Exceeded</span>
+                        {% elif overview.total_budget.status == 'warning' %}
+                        <span class="badge text-bg-warning ms-2">Near Limit</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="small tabular-nums">
+                            <strong>{{ overview.total_budget.spent|currency(currency_code) }}</strong> /
+                            <span class="text-secondary">{{ overview.total_budget.planned|currency(currency_code) }}</span>
+                        </span>
+                        <button type="button"
+                                class="btn btn-fs-outline btn-icon text-danger"
+                                title="Delete Total Budget"
+                                data-bs-toggle="modal"
+                                data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('delete_budget', budget_id=overview.total_budget.id) }}"
+                                data-label="Total Monthly Budget for {{ selected_month_name }} {{ selected_year }}">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="progress progress-fs mb-2">
+                    <div class="progress-bar {% if overview.total_budget.status == 'exceeded' %}progress-bar-danger{% elif overview.total_budget.status == 'warning' %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                         style="width: {{ overview.total_budget.bar_percent }}%;"></div>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-secondary">{{ overview.total_budget.raw_percent }}% utilized</span>
+                    {% if overview.total_budget.remaining >= 0 %}
+                    <span class="text-success tabular-nums">{{ overview.total_budget.remaining|currency(currency_code) }} remaining</span>
+                    {% else %}
+                    <span class="text-danger tabular-nums">Over by {{ (overview.total_budget.remaining * -1)|currency(currency_code) }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if overview.category_budgets %}
+            <div class="chart-wrapper-sm flex-grow-1">
+                <canvas id="budgetComparisonChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-state my-auto py-4">
+                <div class="empty-state-icon"><i class="fa-solid fa-chart-column"></i></div>
+                <p class="small mb-0">Add category-wise budgets on the left to compare planned limits vs actual spending.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Category-wise Budgets Grid -->
+<div class="fs-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Category-Wise Budget Progress</h2>
+            <span class="text-secondary small">Detailed breakdown for {{ selected_month_name }} {{ selected_year }}</span>
+        </div>
+        <span class="badge badge-category">{{ overview.category_budgets|length }} Categories</span>
+    </div>
+
+    {% if overview.category_budgets %}
+    <div class="row g-3">
+        {% for item in overview.category_budgets %}
+        <div class="col-md-6 col-xl-4">
+            <div class="p-3 rounded-3 h-100" style="background: rgba(255,255,255,0.025); border: 1px solid {% if item.status == 'exceeded' %}rgba(244, 63, 94, 0.45){% elif item.status == 'warning' %}rgba(245, 158, 11, 0.4){% else %}var(--border-subtle){% endif %};">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="fw-bold">{{ item.category }}</div>
+                        <div class="small text-secondary tabular-nums">
+                            Spent {{ item.spent|currency(currency_code) }} of {{ item.planned|currency(currency_code) }}
+                        </div>
+                    </div>
+                    <button type="button"
+                            class="btn btn-fs-outline btn-icon text-danger"
+                            title="Delete Budget"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmDeleteModal"
+                            data-action="{{ url_for('delete_budget', budget_id=item.id) }}"
+                            data-label="{{ item.category }} budget">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+
+                <div class="progress progress-fs mb-2">
+                    <div class="progress-bar {% if item.status == 'exceeded' %}progress-bar-danger{% elif item.status == 'warning' %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                         style="width: {{ item.bar_percent }}%;"></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center small">
+                    <span class="fw-semibold {% if item.status == 'exceeded' %}text-danger{% elif item.status == 'warning' %}text-warning{% else %}text-info{% endif %}">
+                        {{ item.raw_percent }}%
+                        {% if item.status == 'exceeded' %}· Exceeded!{% elif item.status == 'warning' %}· Near Limit{% endif %}
+                    </span>
+                    {% if item.remaining >= 0 %}
+                    <span class="text-success tabular-nums">{{ item.remaining|currency(currency_code) }} left</span>
+                    {% else %}
+                    <span class="text-danger tabular-nums">-{{ (item.remaining * -1)|currency(currency_code) }} over</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state py-4">
+        <div class="empty-state-icon"><i class="fa-solid fa-sliders"></i></div>
+        <h3 class="h6 fw-bold text-white">No category budgets configured</h3>
+        <p class="small mb-0">Use the form above to set monthly limits for categories like Food &amp; Dining or Housing &amp; Rent.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% if overview.unbudgeted_spending %}
+<div class="fs-card p-4">
+    <h2 class="h6 fw-bold mb-1">Unbudgeted Expenses This Month</h2>
+    <p class="text-secondary small mb-3">Categories where you have spent money without a dedicated category budget yet.</p>
+    <div class="d-flex flex-wrap gap-2">
+        {% for item in overview.unbudgeted_spending %}
+        <span class="badge badge-category py-2 px-3">
+            {{ item.category }}: <strong class="text-white ms-1 tabular-nums">{{ item.spent|currency(currency_code) }}</strong>
+        </span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<script id="budgetChartData" type="application/json">
+    {{ budget_chart_data|tojson }}
+</script>
+{% endblock %}

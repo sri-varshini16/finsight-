@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Investment Transactions{% endblock %}
+{% block page_heading %}Investment Transactions{% endblock %}
+{% block page_subheading %}Buy and sell investments with automatic portfolio recalculation{% endblock %}
+
+{% block content %}
+<!-- Filter Card -->
+<div class="fs-card p-3 p-md-4 mb-4">
+    <form method="GET" action="{{ url_for('investment_transactions') }}" class="row g-3 align-items-end">
+        <div class="col-12 col-md-3">
+            <label for="search" class="form-label">Search</label>
+            <input type="text" id="search" name="search" class="form-control" placeholder="Investment name or notes..." value="{{ filters.search }}">
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="asset_type" class="form-label">Asset Type</label>
+            <select id="asset_type" name="asset_type" class="form-select">
+                <option value="">All Assets</option>
+                {% for cat in asset_categories %}
+                <option value="{{ cat }}" {% if filters.asset_type == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="tx_type" class="form-label">Order Type</label>
+            <select id="tx_type" name="tx_type" class="form-select">
+                <option value="">Buy &amp; Sell</option>
+                <option value="Buy" {% if filters.tx_type == 'Buy' %}selected{% endif %}>Buy</option>
+                <option value="Sell" {% if filters.tx_type == 'Sell' %}selected{% endif %}>Sell</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="start_date" class="form-label">From Date</label>
+            <input type="date" id="start_date" name="start_date" class="form-control" value="{{ filters.start_date }}">
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="end_date" class="form-label">To Date</label>
+            <input type="date" id="end_date" name="end_date" class="form-control" value="{{ filters.end_date }}">
+        </div>
+        <div class="col-12 col-md-1 d-flex gap-2">
+            <button type="submit" class="btn btn-fs-primary w-100" title="Apply Filters"><i class="fa-solid fa-filter"></i></button>
+            {% if has_filters %}
+            <a href="{{ url_for('investment_transactions') }}" class="btn btn-fs-outline" title="Clear Filters"><i class="fa-solid fa-rotate-left"></i></a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Buy / Sell Summary Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="fs-card p-3 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="kpi-label">Total Purchased (Filtered)</div>
+                <div class="h5 mb-0 fw-bold text-info tabular-nums">{{ total_bought|currency(currency_code) }}</div>
+            </div>
+            <span class="kpi-icon icon-cyan"><i class="fa-solid fa-cart-plus"></i></span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="fs-card p-3 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="kpi-label">Total Sold (Filtered)</div>
+                <div class="h5 mb-0 fw-bold text-warning tabular-nums">{{ total_sold|currency(currency_code) }}</div>
+            </div>
+            <span class="kpi-icon icon-warning"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+        </div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="fs-card p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Investment Orders ({{ transactions|length }})</h2>
+            <span class="text-secondary small">Every Buy or Sell updates your holdings and portfolio snapshot automatically</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('add_investment_transaction', tx_type='Buy') }}" class="btn btn-fs-primary btn-sm">
+                <i class="fa-solid fa-plus me-1"></i>Buy Investment
+            </a>
+            <a href="{{ url_for('add_investment_transaction', tx_type='Sell') }}" class="btn btn-fs-outline btn-sm">
+                <i class="fa-solid fa-minus text-danger me-1"></i>Sell Investment
+            </a>
+        </div>
+    </div>
+
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="table table-fs table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Investment Name</th>
+                    <th>Asset Type</th>
+                    <th>Type</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">Total Amount</th>
+                    <th>Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td class="text-muted small tabular-nums">#{{ tx.id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ tx.investment_name }}</div>
+                        {% if tx.notes %}
+                        <div class="text-secondary" style="font-size: 0.76rem;">{{ tx.notes }}</div>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-category">{{ tx.asset_type }}</span></td>
+                    <td>
+                        {% if tx.tx_type == 'Buy' %}
+                        <span class="badge badge-income">Buy</span>
+                        {% else %}
+                        <span class="badge badge-expense">Sell</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end tabular-nums">{{ tx.quantity }}</td>
+                    <td class="text-end text-secondary tabular-nums">{{ tx.price|currency(currency_code) }}</td>
+                    <td class="text-end fw-bold tabular-nums">{{ tx.total_amount|currency(currency_code) }}</td>
+                    <td class="text-secondary small tabular-nums">{{ tx.tx_date }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{{ url_for('edit_investment_transaction', tx_id=tx.id) }}"
+                               class="btn btn-fs-outline btn-icon"
+                               title="Edit Order">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-fs-outline btn-icon text-danger"
+                                    title="Delete Order"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#confirmDeleteModal"
+                                    data-action="{{ url_for('delete_investment_transaction', tx_id=tx.id) }}"
+                                    data-label="{{ tx.tx_type }} order for '{{ tx.investment_name }}'">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="fa-solid fa-repeat"></i></div>
+        <h3 class="h6 fw-bold text-white">No investment transactions found</h3>
+        <p class="small mb-3">Record a Buy or Sell order to build your investment ledger.</p>
+        <a href="{{ url_for('add_investment_transaction', tx_type='Buy') }}" class="btn btn-fs-primary btn-sm">Record First Order</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

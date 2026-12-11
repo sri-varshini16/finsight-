@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Finsight{% endblock %} | Smart Finance. Better Decisions.</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+    <!-- Custom Finsight CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-currency="{{ currency_symbol }}">
+
+{% if current_user %}
+<div class="app-wrapper">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+        <div class="d-flex align-items-center justify-content-between">
+            <a href="{{ url_for('dashboard') }}" class="sidebar-brand flex-grow-1">
+                <span class="brand-logo"><i class="fa-solid fa-chart-line"></i></span>
+                <div>
+                    <div class="brand-title">Finsight</div>
+                    <span class="brand-tagline">Smart Finance. Better Decisions.</span>
+                </div>
+            </a>
+            <button id="sidebarCloseBtn" class="btn btn-sm btn-fs-outline d-lg-none ms-2" aria-label="Close navigation">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        {% set investment_endpoints = [
+            'investments_overview', 'investment_holdings', 'add_holding', 'edit_holding',
+            'investment_transactions', 'add_investment_transaction', 'edit_investment_transaction',
+            'investment_allocation', 'investment_performance'
+        ] %}
+        {% set is_investment_active = request.endpoint in investment_endpoints %}
+
+        <ul class="sidebar-nav">
+            <li class="nav-section-label">Core Finance</li>
+            <li>
+                <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('transactions') }}" class="sidebar-link {% if request.endpoint in ['transactions', 'add_transaction', 'edit_transaction'] %}active{% endif %}">
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                    <span>Expenses</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('budgets') }}" class="sidebar-link {% if request.endpoint == 'budgets' %}active{% endif %}">
+                    <i class="fa-solid fa-bullseye"></i>
+                    <span>Budgets</span>
+                </a>
+            </li>
+
+            <li class="nav-section-label">Wealth & Planning</li>
+            <li>
+                <a class="sidebar-link justify-content-between {% if is_investment_active %}active{% endif %}"
+                   data-bs-toggle="collapse"
+                   href="#investmentsSubmenu"
+                   role="button"
+                   aria-expanded="{{ 'true' if is_investment_active else 'false' }}"
+                   aria-controls="investmentsSubmenu">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-briefcase"></i>
+                        <span>Investments</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down small submenu-caret"></i>
+                </a>
+                <ul class="collapse sidebar-submenu {% if is_investment_active %}show{% endif %}" id="investmentsSubmenu">
+                    <li>
+                        <a href="{{ url_for('investments_overview') }}" class="sidebar-sublink {% if request.endpoint == 'investments_overview' %}active{% endif %}">
+                            <i class="fa-solid fa-chart-simple"></i>
+                            <span>Portfolio Overview</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('investment_holdings') }}" class="sidebar-sublink {% if request.endpoint in ['investment_holdings', 'add_holding', 'edit_holding'] %}active{% endif %}">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span>Holdings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('investment_transactions') }}" class="sidebar-sublink {% if request.endpoint in ['investment_transactions', 'add_investment_transaction', 'edit_investment_transaction'] %}active{% endif %}">
+                            <i class="fa-solid fa-repeat"></i>
+                            <span>Transactions</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('investment_allocation') }}" class="sidebar-sublink {% if request.endpoint == 'investment_allocation' %}active{% endif %}">
+                            <i class="fa-solid fa-chart-pie"></i>
+                            <span>Asset Allocation</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('investment_performance') }}" class="sidebar-sublink {% if request.endpoint == 'investment_performance' %}active{% endif %}">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Performance</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="{{ url_for('goals') }}" class="sidebar-link {% if request.endpoint in ['goals', 'add_goal', 'edit_goal'] %}active{% endif %}">
+                    <i class="fa-solid fa-flag-checkered"></i>
+                    <span>Goals</span>
+                </a>
+            </li>
+
+            <li class="nav-section-label">Insights & System</li>
+            <li>
+                <a href="{{ url_for('reports') }}" class="sidebar-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                    <span>Reports</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('accounts') }}" class="sidebar-link {% if request.endpoint == 'accounts' %}active{% endif %}">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <span>Accounts</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('analytics') }}" class="sidebar-link {% if request.endpoint == 'analytics' %}active{% endif %}">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>Analytics</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('profile') }}" class="sidebar-link {% if request.endpoint == 'profile' %}active{% endif %}">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user-card">
+                <span class="user-avatar">{{ current_user.full_name[0]|upper }}</span>
+                <div class="overflow-hidden">
+                    <div class="fw-semibold text-truncate small">{{ current_user.full_name }}</div>
+                    <div class="text-secondary text-truncate" style="font-size: 0.74rem;">{{ current_user.email }}</div>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="sidebar-link text-danger">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-content">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button id="sidebarToggleBtn" class="btn btn-fs-outline d-lg-none" aria-label="Toggle navigation">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div>
+                    <h1 class="h5 mb-0 fw-bold">{% block page_heading %}Dashboard{% endblock %}</h1>
+                    <p class="mb-0 text-secondary small d-none d-sm-block">{% block page_subheading %}Monitor cash flow, budgets, and savings insights{% endblock %}</p>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                <a href="{{ url_for('add_transaction') }}" class="btn btn-fs-primary btn-sm d-none d-sm-inline-flex align-items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New Transaction</span>
+                </a>
+
+                <!-- Notifications Bell Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-fs-outline btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                        <i class="fa-regular fa-bell"></i>
+                        {% if notification_badge > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill {% if alert_count > 0 %}bg-danger{% else %}bg-info text-dark{% endif %}" style="font-size: 0.65rem;">
+                            {{ notification_badge }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end dropdown-menu-fs notification-dropdown p-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+                            <span class="fw-semibold small">Notifications & Alerts</span>
+                            <span class="badge badge-category">{{ notifications|length }}</span>
+                        </div>
+                        {% if notifications %}
+                            {% for item in notifications %}
+                            <div class="notification-item">
+                                <div class="d-flex align-items-start gap-2">
+                                    <span class="mt-1 {% if item.level == 'danger' %}text-danger{% elif item.level == 'warning' %}text-warning{% elif item.level == 'info' %}text-success{% else %}text-info{% endif %}">
+                                        <i class="fa-solid {{ item.icon }}"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-semibold small">{{ item.title }}</div>
+                                        <div class="text-secondary" style="font-size: 0.78rem;">{{ item.message }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center text-secondary small py-3">
+                                <i class="fa-regular fa-circle-check d-block fs-4 mb-1 text-info"></i>
+                                No notifications yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Quick User Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-fs-outline btn-sm d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="user-avatar" style="width: 26px; height: 26px; font-size: 0.75rem;">{{ current_user.full_name[0]|upper }}</span>
+                        <span class="d-none d-md-inline small fw-semibold">{{ current_user.full_name.split(' ')[0] }}</span>
+                        <i class="fa-solid fa-chevron-down small text-secondary"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-fs">
+                        <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="fa-solid fa-user-gear me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('reports') }}"><i class="fa-solid fa-chart-pie me-2"></i>Reports</a></li>
+                        <li><hr class="dropdown-divider border-secondary border-opacity-25"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="page-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-3">
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-fs alert-dismissible fade show d-flex align-items-center gap-2"
+                             role="alert"
+                             {% if category in ['success', 'info'] %}data-auto-dismiss="true"{% endif %}>
+                            <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+                            <span>{{ message }}</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Reusable Delete Confirmation Modal -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-fs">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="confirmDeleteLabel">
+                    <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmDeleteMessage" class="mb-0 text-secondary">Are you sure you want to delete this item?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-fs-outline" data-bs-dismiss="modal">Cancel</button>
+                <form id="confirmDeleteForm" method="POST" action="">
+                    {% block delete_modal_hidden %}{% endblock %}
+                    <button type="submit" class="btn btn-danger fw-semibold px-4">
+                        <i class="fa-solid fa-trash-can me-1"></i>Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<!-- Custom Finsight JS -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

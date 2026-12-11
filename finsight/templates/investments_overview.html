@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Investment Portfolio{% endblock %}
+{% block page_heading %}Investment Portfolio Overview{% endblock %}
+{% block page_subheading %}Track holdings, asset allocation, performance, and financial goals{% endblock %}
+
+{% block content %}
+<!-- Portfolio Summary KPI Cards -->
+<div class="row g-3 g-xl-4 mb-4">
+    <!-- Total Investment Value -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Investment Value</div>
+                    <div class="kpi-value tabular-nums text-info">{{ portfolio.total_value|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">
+                        <span class="fw-semibold {% if portfolio.overall_return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="fa-solid {% if portfolio.overall_return_pct >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %} me-1"></i>{{ portfolio.overall_return_pct }}%
+                        </span>
+                        overall return
+                    </div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-chart-line"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Invested Amount -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Invested Amount</div>
+                    <div class="kpi-value tabular-nums">{{ portfolio.total_invested|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ portfolio.active_count }} active holding(s)</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-coins"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overall Returns -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Overall Returns</div>
+                    <div class="kpi-value tabular-nums {% if portfolio.overall_returns >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if portfolio.overall_returns >= 0 %}+{% endif %}{{ portfolio.overall_returns|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">
+                        <span class="fw-semibold {% if portfolio.overall_return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="fa-solid {% if portfolio.overall_return_pct >= 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %} me-1"></i>{{ portfolio.overall_return_pct }}%
+                        </span>
+                        net P&amp;L
+                    </div>
+                </div>
+                <span class="kpi-icon {% if portfolio.overall_returns >= 0 %}icon-success{% else %}icon-danger{% endif %}">
+                    <i class="fa-solid fa-sack-dollar"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Change -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Today's Change</div>
+                    <div class="kpi-value tabular-nums {% if portfolio.todays_change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {% if portfolio.todays_change >= 0 %}+{% endif %}{{ portfolio.todays_change|currency(currency_code) }}
+                    </div>
+                    <div class="kpi-subtext">
+                        <span class="fw-semibold {% if portfolio.todays_change_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="fa-solid {% if portfolio.todays_change_pct >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %} me-1"></i>{{ portfolio.todays_change_pct }}%
+                        </span>
+                        vs prior recorded price
+                    </div>
+                </div>
+                <span class="kpi-icon {% if portfolio.todays_change >= 0 %}icon-cyan{% else %}icon-danger{% endif %}">
+                    <i class="fa-solid fa-bolt"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Bar -->
+<div class="fs-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small text-secondary">
+        <i class="fa-solid fa-circle-info text-info me-1"></i>
+        Portfolio values are calculated dynamically from your holdings and manually updated market prices.
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('add_holding') }}" class="btn btn-fs-primary btn-sm">
+            <i class="fa-solid fa-plus me-1"></i>Add Holding
+        </a>
+        <a href="{{ url_for('add_investment_transaction', tx_type='Buy') }}" class="btn btn-fs-outline btn-sm">
+            <i class="fa-solid fa-cart-plus text-success me-1"></i>Buy / Sell
+        </a>
+        <a href="{{ url_for('investment_holdings') }}" class="btn btn-fs-outline btn-sm">
+            <i class="fa-solid fa-layer-group me-1"></i>All Holdings
+        </a>
+    </div>
+</div>
+
+<!-- Charts Row: Portfolio Performance + Asset Allocation -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Portfolio Performance</h2>
+                    <span class="text-secondary small">6-month value vs invested capital</span>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="toggleNiftyBenchmark" checked>
+                    <label class="form-check-label small text-warning" for="toggleNiftyBenchmark">
+                        NIFTY 50 (Sample Benchmark)
+                    </label>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="portfolioPerformanceChart"></canvas>
+            </div>
+            <div class="mt-2 text-muted" style="font-size: 0.74rem;">
+                Note: NIFTY 50 line uses static sample benchmark data for reference only; your portfolio values use your recorded holdings.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="fs-card p-3 p-md-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Asset Allocation</h2>
+                    <span class="text-secondary small">Distribution by market value</span>
+                </div>
+                <a href="{{ url_for('investment_allocation') }}" class="btn btn-fs-outline btn-sm">Details</a>
+            </div>
+            {% if allocation_chart_data.labels %}
+            <div class="chart-wrapper flex-grow-1">
+                <canvas id="assetAllocationDoughnut"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-state my-auto">
+                <div class="empty-state-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                <h3 class="h6 fw-bold text-white">No active holdings yet</h3>
+                <p class="small mb-3">Add Equity, Mutual Funds, Debt, Gold, or Cash holdings to view your allocation.</p>
+                <a href="{{ url_for('add_holding') }}" class="btn btn-fs-primary btn-sm">Add First Holding</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Top Holdings Table + Financial Goals Preview -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Top Holdings</h2>
+                    <span class="text-secondary small">Highest-value investments sorted descending</span>
+                </div>
+                <a href="{{ url_for('investment_holdings') }}" class="btn btn-fs-outline btn-sm">Manage</a>
+            </div>
+
+            {% if portfolio.top_holdings %}
+            <div class="table-responsive">
+                <table class="table table-fs table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Investment Name</th>
+                            <th>Asset Type</th>
+                            <th class="text-end">Current Value</th>
+                            <th class="text-end">Invested Value</th>
+                            <th class="text-end">Profit / Loss</th>
+                            <th class="text-end">Return %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in portfolio.top_holdings[:6] %}
+                        <tr>
+                            <td class="fw-semibold">{{ h.name }}</td>
+                            <td><span class="badge badge-category">{{ h.asset_type }}</span></td>
+                            <td class="text-end fw-semibold tabular-nums">{{ h.current_value|currency(currency_code) }}</td>
+                            <td class="text-end text-secondary tabular-nums">{{ h.invested_amount|currency(currency_code) }}</td>
+                            <td class="text-end fw-semibold tabular-nums {% if h.profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if h.profit_loss >= 0 %}+{% endif %}{{ h.profit_loss|currency(currency_code) }}
+                            </td>
+                            <td class="text-end fw-bold tabular-nums {% if h.return_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if h.return_pct >= 0 %}+{% endif %}{{ h.return_pct }}%
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="fa-solid fa-layer-group"></i></div>
+                <h3 class="h6 fw-bold text-white">No holdings recorded</h3>
+                <p class="small mb-0">Record a holding or a Buy transaction to populate Top Holdings.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="fs-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Financial Goals</h2>
+                    <span class="text-secondary small">Overall progress: {{ goals_summary.overall_progress_pct }}%</span>
+                </div>
+                <a href="{{ url_for('goals') }}" class="btn btn-fs-outline btn-sm">All Goals</a>
+            </div>
+
+            {% if goals_summary.goals %}
+                <div class="d-flex flex-column gap-3">
+                    {% for g in goals_summary.goals[:4] %}
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.025); border: 1px solid var(--border-subtle);">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-semibold small">{{ g.goal_name }}</span>
+                            <span class="badge {% if g.is_completed %}badge-income{% elif g.is_overdue %}badge-expense{% elif g.is_approaching %}text-bg-warning{% else %}badge-category{% endif %}">
+                                {{ g.progress_pct }}%
+                            </span>
+                        </div>
+                        <div class="progress progress-fs mb-2">
+                            <div class="progress-bar {% if g.is_completed %}bg-success{% elif g.is_overdue %}progress-bar-danger{% elif g.is_approaching %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                                 style="width: {{ g.bar_pct }}%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary" style="font-size: 0.76rem;">
+                            <span class="tabular-nums">{{ g.current_savings|currency(currency_code) }} / {{ g.target_amount|currency(currency_code) }}</span>
+                            <span>{{ g.target_date }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="fa-solid fa-flag-checkered"></i></div>
+                <h3 class="h6 fw-bold text-white">No financial goals yet</h3>
+                <p class="small mb-3">Plan for Retirement, Home Purchase, Education, or an Emergency Fund.</p>
+                <a href="{{ url_for('add_goal') }}" class="btn btn-fs-primary btn-sm">Create Goal</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script id="allocationChartData" type="application/json">
+    {{ allocation_chart_data|tojson }}
+</script>
+<script id="performanceChartData" type="application/json">
+    {{ performance_chart_data|tojson }}
+</script>
+{% endblock %}

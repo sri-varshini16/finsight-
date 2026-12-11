@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions{% endblock %}
+{% block page_heading %}Transaction History{% endblock %}
+{% block page_subheading %}Search, filter, edit, and manage your income and expenses{% endblock %}
+
+{% block content %}
+<!-- Filter & Search Card -->
+<div class="fs-card p-3 p-md-4 mb-4">
+    <form method="GET" action="{{ url_for('transactions') }}" class="row g-3 align-items-end">
+        <div class="col-12 col-md-4 col-xl-3">
+            <label for="search" class="form-label">Search</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text"
+                       id="search"
+                       name="search"
+                       class="form-control"
+                       placeholder="Title, category, or notes..."
+                       value="{{ filters.search }}">
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <label for="type" class="form-label">Type</label>
+            <select id="type" name="type" class="form-select">
+                <option value="">All Types</option>
+                <option value="Income" {% if filters.type == 'Income' %}selected{% endif %}>Income</option>
+                <option value="Expense" {% if filters.type == 'Expense' %}selected{% endif %}>Expense</option>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <label for="category" class="form-label">Category</label>
+            <select id="category" name="category" class="form-select">
+                <option value="">All Categories</option>
+                <optgroup label="Income">
+                    {% for cat in income_categories %}
+                    <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </optgroup>
+                <optgroup label="Expense">
+                    {% for cat in expense_categories %}
+                    <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-xl-2">
+            <label for="start_date" class="form-label">From Date</label>
+            <input type="date" id="start_date" name="start_date" class="form-control" value="{{ filters.start_date }}">
+        </div>
+
+        <div class="col-6 col-md-3 col-xl-2">
+            <label for="end_date" class="form-label">To Date</label>
+            <input type="date" id="end_date" name="end_date" class="form-control" value="{{ filters.end_date }}">
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-1 d-flex gap-2">
+            <button type="submit" class="btn btn-fs-primary w-100" title="Apply Filters">
+                <i class="fa-solid fa-filter"></i>
+            </button>
+            {% if has_filters %}
+            <a href="{{ url_for('transactions') }}" class="btn btn-fs-outline" title="Clear Filters">
+                <i class="fa-solid fa-rotate-left"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Filtered Summary Bar -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="fs-card p-3 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="kpi-label">Filtered Income</div>
+                <div class="h5 mb-0 fw-bold text-info tabular-nums">{{ filtered_income|currency(currency_code) }}</div>
+            </div>
+            <span class="kpi-icon icon-cyan"><i class="fa-solid fa-arrow-down-long"></i></span>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="fs-card p-3 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="kpi-label">Filtered Expenses</div>
+                <div class="h5 mb-0 fw-bold tabular-nums" style="color: #fb7185;">{{ filtered_expense|currency(currency_code) }}</div>
+            </div>
+            <span class="kpi-icon icon-danger"><i class="fa-solid fa-arrow-up-long"></i></span>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="fs-card p-3 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="kpi-label">Net Result ({{ transactions|length }} items)</div>
+                <div class="h5 mb-0 fw-bold tabular-nums {% if filtered_net >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ filtered_net|currency(currency_code) }}
+                </div>
+            </div>
+            <span class="kpi-icon icon-violet"><i class="fa-solid fa-scale-balanced"></i></span>
+        </div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="fs-card p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">All Transactions</h2>
+            <span class="text-secondary small">Showing {{ transactions|length }} matching record(s)</span>
+        </div>
+        <a href="{{ url_for('add_transaction') }}" class="btn btn-fs-primary btn-sm">
+            <i class="fa-solid fa-plus me-1"></i>Add Transaction
+        </a>
+    </div>
+
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="table table-fs table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title & Description</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td class="text-muted small tabular-nums">#{{ tx.id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ tx.title }}</div>
+                        {% if tx.description %}
+                        <div class="text-secondary small">{{ tx.description }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if tx.type == 'Income' %}
+                        <span class="badge badge-income"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</span>
+                        {% else %}
+                        <span class="badge badge-expense"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expense</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-category">{{ tx.category }}</span></td>
+                    <td class="text-secondary tabular-nums">{{ tx.date }}</td>
+                    <td class="text-end fw-bold tabular-nums {% if tx.type == 'Income' %}text-success{% else %}text-danger{% endif %}">
+                        {% if tx.type == 'Income' %}+{% else %}-{% endif %}{{ tx.amount|currency(currency_code) }}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{{ url_for('edit_transaction', transaction_id=tx.id) }}"
+                               class="btn btn-fs-outline btn-icon"
+                               title="Edit Transaction">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-fs-outline btn-icon text-danger"
+                                    title="Delete Transaction"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#confirmDeleteModal"
+                                    data-action="{{ url_for('delete_transaction', transaction_id=tx.id) }}"
+                                    data-label="transaction '{{ tx.title }}'">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="fa-solid fa-folder-open"></i></div>
+        {% if has_filters %}
+            <h3 class="h6 fw-bold text-white">No matching transactions found</h3>
+            <p class="small mb-3">Try adjusting your search keywords, date range, or category filters.</p>
+            <a href="{{ url_for('transactions') }}" class="btn btn-fs-outline btn-sm">Reset All Filters</a>
+        {% else %}
+            <h3 class="h6 fw-bold text-white">Your transaction ledger is empty</h3>
+            <p class="small mb-3">Add your first income or expense entry to start tracking your personal finances.</p>
+            <a href="{{ url_for('add_transaction') }}" class="btn btn-fs-primary btn-sm">
+                <i class="fa-solid fa-plus me-1"></i>Add Transaction
+            </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

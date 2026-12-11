@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Goals{% endblock %}
+{% block page_heading %}Financial Goals{% endblock %}
+{% block page_subheading %}Plan savings targets, track progress, and add contributions{% endblock %}
+
+{% block content %}
+<!-- Goals Summary Strip -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Goal Target</div>
+                    <div class="kpi-value tabular-nums">{{ goals_summary.total_target|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ goals_summary.goal_count }} active goal(s)</div>
+                </div>
+                <span class="kpi-icon icon-violet"><i class="fa-solid fa-bullseye"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Saved</div>
+                    <div class="kpi-value tabular-nums text-info">{{ goals_summary.total_saved|currency(currency_code) }}</div>
+                    <div class="kpi-subtext">{{ goals_summary.overall_progress_pct }}% overall funded</div>
+                </div>
+                <span class="kpi-icon icon-cyan"><i class="fa-solid fa-piggy-bank"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Completed Goals</div>
+                    <div class="kpi-value tabular-nums text-success">{{ goals_summary.completed_count }}</div>
+                    <div class="kpi-subtext">Fully funded targets</div>
+                </div>
+                <span class="kpi-icon icon-success"><i class="fa-solid fa-circle-check"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fs-card fs-card-hover kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Deadline Alerts</div>
+                    <div class="kpi-value tabular-nums {% if goals_summary.approaching_count > 0 %}text-warning{% else %}text-white{% endif %}">
+                        {{ goals_summary.approaching_count }}
+                    </div>
+                    <div class="kpi-subtext">Approaching or overdue</div>
+                </div>
+                <span class="kpi-icon {% if goals_summary.approaching_count > 0 %}icon-warning{% else %}icon-cyan{% endif %}">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Header Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="h6 fw-bold mb-0">Your Savings Goals</h2>
+        <span class="text-secondary small">Add contributions anytime to boost goal progress</span>
+    </div>
+    <a href="{{ url_for('add_goal') }}" class="btn btn-fs-primary btn-sm">
+        <i class="fa-solid fa-plus me-1"></i>Create Financial Goal
+    </a>
+</div>
+
+<!-- Goals Progress Cards -->
+{% if goals_summary.goals %}
+<div class="row g-4 mb-4">
+    {% for g in goals_summary.goals %}
+    <div class="col-md-6 col-xl-4">
+        <div class="fs-card fs-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                    <span class="badge badge-category mb-2">{{ g.goal_category }}</span>
+                    <h3 class="h5 fw-bold mb-0">{{ g.goal_name }}</h3>
+                </div>
+                <div class="d-flex gap-1">
+                    <a href="{{ url_for('edit_goal', goal_id=g.id) }}" class="btn btn-fs-outline btn-icon" title="Edit Goal">
+                        <i class="fa-regular fa-pen-to-square"></i>
+                    </a>
+                    <button type="button"
+                            class="btn btn-fs-outline btn-icon text-danger"
+                            title="Delete Goal"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmDeleteModal"
+                            data-action="{{ url_for('delete_goal', goal_id=g.id) }}"
+                            data-label="goal '{{ g.goal_name }}'">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+
+            {% if g.description %}
+            <p class="text-secondary small mb-3">{{ g.description }}</p>
+            {% endif %}
+
+            {% if g.is_overdue %}
+            <div class="alert alert-danger alert-fs py-2 px-3 small mb-3">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                Target date ({{ g.target_date }}) passed and goal is not completed.
+            </div>
+            {% elif g.is_approaching %}
+            <div class="alert alert-warning alert-fs py-2 px-3 small mb-3">
+                <i class="fa-solid fa-hourglass-half me-1"></i>
+                Target date approaching! {{ g.days_remaining }} day(s) remaining.
+            </div>
+            {% elif g.is_completed %}
+            <div class="alert alert-success alert-fs py-2 px-3 small mb-3">
+                <i class="fa-solid fa-circle-check me-1"></i>
+                Goal target reached!
+            </div>
+            {% endif %}
+
+            <div class="mt-auto">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-secondary">Progress</span>
+                    <span class="fw-bold text-info tabular-nums">{{ g.progress_pct }}%</span>
+                </div>
+                <div class="progress progress-fs mb-3">
+                    <div class="progress-bar {% if g.is_completed %}bg-success{% elif g.is_overdue %}progress-bar-danger{% elif g.is_approaching %}progress-bar-warning{% else %}progress-bar-cyan{% endif %}"
+                         style="width: {{ g.bar_pct }}%;"></div>
+                </div>
+
+                <div class="row g-2 small mb-3">
+                    <div class="col-6">
+                        <div class="text-secondary" style="font-size: 0.74rem;">Saved</div>
+                        <div class="fw-bold text-white tabular-nums">{{ g.current_savings|currency(currency_code) }}</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <div class="text-secondary" style="font-size: 0.74rem;">Target</div>
+                        <div class="fw-bold text-white tabular-nums">{{ g.target_amount|currency(currency_code) }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-secondary" style="font-size: 0.74rem;">Remaining</div>
+                        <div class="fw-semibold text-warning tabular-nums">{{ g.remaining|currency(currency_code) }}</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <div class="text-secondary" style="font-size: 0.74rem;">Target Date</div>
+                        <div class="fw-semibold tabular-nums">{{ g.target_date }}</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                    <span class="text-secondary" style="font-size: 0.75rem;">
+                        Monthly plan: <strong class="text-white tabular-nums">{{ g.monthly_contribution|currency(currency_code) }}</strong>
+                    </span>
+                    <button type="button"
+                            class="btn btn-fs-primary btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#goalContributeModal"
+                            data-action="{{ url_for('contribute_goal', goal_id=g.id) }}"
+                            data-goal-name="{{ g.goal_name }}">
+                        <i class="fa-solid fa-plus me-1"></i>Add Money
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="fs-card p-4 mb-4">
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="fa-solid fa-flag-checkered"></i></div>
+        <h3 class="h6 fw-bold text-white">No financial goals created yet</h3>
+        <p class="small mb-3">Create goals for Retirement, Home Purchase, Education, Travel, or Emergency Fund.</p>
+        <a href="{{ url_for('add_goal') }}" class="btn btn-fs-primary btn-sm">
+            <i class="fa-solid fa-plus me-1"></i>Create First Goal
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Goal Contributions Log -->
+<div class="fs-card p-4">
+    <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left text-info me-2"></i>Recent Goal Contributions</h2>
+    {% if contributions %}
+    <div class="table-responsive">
+        <table class="table table-fs align-middle">
+            <thead>
+                <tr>
+                    <th>Goal</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Notes</th>
+                    <th class="text-end">Amount Added</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in contributions %}
+                <tr>
+                    <td class="fw-semibold">{{ c.goal_name }}</td>
+                    <td><span class="badge badge-category">{{ c.goal_category }}</span></td>
+                    <td class="text-secondary small tabular-nums">{{ c.contribution_date }}</td>
+                    <td class="text-secondary small">{{ c.notes or '-' }}</td>
+                    <td class="text-end fw-bold text-success tabular-nums">+{{ c.amount|currency(currency_code) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-secondary small">No contributions logged yet. Click "Add Money" on any goal above to record savings.</div>
+    {% endif %}
+</div>
+
+<!-- Add Money Contribution Modal -->
+<div class="modal fade" id="goalContributeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-fs">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="goalContributeTitle">Add Savings to Goal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="goalContributeForm" method="POST" action="">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="contribAmount" class="form-label">Amount ({{ currency_symbol }})</label>
+                        <input type="number" step="0.01" min="0.01" id="contribAmount" name="amount" class="form-control" placeholder="250.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contribDate" class="form-label">Contribution Date</label>
+                        <input type="date" id="contribDate" name="contribution_date" class="form-control" value="{{ today_str }}" required>
+                    </div>
+                    <div>
+                        <label for="contribNotes" class="form-label">Notes (Optional)</label>
+                        <input type="text" id="contribNotes" name="notes" class="form-control" placeholder="e.g., Monthly transfer">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-fs-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-fs-primary">Save Contribution</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
